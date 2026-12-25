@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Downloader Faster App</title>
+  <title>Downloader Faster Tools</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
       background: #0f172a;
       color: #f8fafc;
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -22,54 +23,67 @@
     .card {
       background: #1e293b;
       border-radius: 16px;
-      padding: 24px;
+      padding: 20px;
       width: 100%;
-      max-width: 380px;
-      text-align: center;
+      max-width: 400px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-      margin-top: 20px;
+      margin-bottom: 16px;
+      box-sizing: border-box;
     }
-    h1 { font-size: 22px; margin: 0 0 8px; color: #38bdf8; }
-    p { font-size: 14px; color: #94a3b8; line-height: 1.6; margin: 0 0 20px; }
-    .features {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-    .feat {
-      background: #0f172a;
-      padding: 12px 8px;
-      border-radius: 10px;
-      font-size: 13px;
-      color: #e2e8f0;
-    }
-    button {
+    h1 { font-size: 20px; margin: 0 0 6px; color: #38bdf8; text-align: center; }
+    h2 { font-size: 16px; margin: 0 0 10px; color: #e2e8f0; }
+    p { font-size: 13px; color: #94a3b8; line-height: 1.5; margin: 0 0 14px; }
+    input[type="file"] {
       width: 100%;
-      background: linear-gradient(135deg, #0284c7, #2563eb);
-      color: #fff;
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px dashed #475569;
+      margin-bottom: 12px;
+      box-sizing: border-box;
+    }
+    .btn {
+      width: 100%;
       border: none;
-      padding: 15px;
-      font-size: 16px;
+      padding: 13px;
+      font-size: 15px;
       font-weight: bold;
       border-radius: 12px;
       cursor: pointer;
+      color: #fff;
     }
-    #status { margin-top: 15px; font-size: 14px; color: #facc15; min-height: 20px; }
+    .btn-free { background: #10b981; }
+    .btn-free:disabled { background: #475569; cursor: not-allowed; }
+    .btn-ad { background: linear-gradient(135deg, #0284c7, #2563eb); }
+    #pdfStatus, #adStatus {
+      margin-top: 10px;
+      font-size: 13px;
+      text-align: center;
+      min-height: 18px;
+    }
+    #pdfStatus { color: #34d399; }
+    #adStatus { color: #facc15; }
   </style>
 </head>
 <body>
+
+  <!-- أداة مجانية حقيقية تعمل بدون إعلان -->
   <div class="card">
     <h1>⚡ Downloader Faster</h1>
-    <p>أدوات سريعة لإدارة الملفات، تحويل الصور إلى PDF، ومعالجة الوسائط مباشرة داخل تليجرام.</p>
-    <div class="features">
-      <div class="feat">📄 تحويل PDF</div>
-      <div class="feat">✂️ قص الفيديو</div>
-      <div class="feat">⚡ معالجة سريعة</div>
-      <div class="feat">🔒 آمن ومجاني</div>
-    </div>
-    <button id="adBtn">▶️ فتح الأدوات الآن</button>
-    <div id="status"></div>
+    <h2>📄 محوّل الصور إلى PDF (مجاني)</h2>
+    <p>اختر صورة أو أكثر من جهازك لتحويلها فوراً إلى ملف PDF بدون إعلانات.</p>
+    <input type="file" id="imgInput" accept="image/*" multiple>
+    <button class="btn btn-free" id="convertBtn">تحويل وحفظ PDF</button>
+    <div id="pdfStatus"></div>
+  </div>
+
+  <!-- قسم الإعلان بمكافأة (واضح ومستقل) -->
+  <div class="card">
+    <h2>🎁 مكافأة التحميل السريع</h2>
+    <p>شاهد إعلاناً قصيراً للحصول على جلسة تحميل سريع بدون حدود داخل البوت.</p>
+    <button class="btn btn-ad" id="adBtn">▶️ مشاهدة إعلان للحصول على المكافأة</button>
+    <div id="adStatus"></div>
   </div>
 
   <script>
@@ -77,22 +91,65 @@
     tg.ready();
     tg.expand();
 
-    const statusEl = document.getElementById("status");
-    const BLOCK_ID = "67973";
+    // 1. منطق تحويل الصور إلى PDF فعلياً
+    const imgInput = document.getElementById("imgInput");
+    const convertBtn = document.getElementById("convertBtn");
+    const pdfStatus = document.getElementById("pdfStatus");
+
+    convertBtn.addEventListener("click", async () => {
+      const files = imgInput.files;
+      if (!files || files.length === 0) {
+        pdfStatus.style.color = "#f87171";
+        pdfStatus.innerText = "⚠️ اختر صورة واحدة على الأقل أولاً.";
+        return;
+      }
+      pdfStatus.style.color = "#34d399";
+      pdfStatus.innerText = "⏳ جاري إنشاء ملف PDF...";
+      convertBtn.disabled = true;
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF();
+        for (let i = 0; i < files.length; i++) {
+          const dataUrl = await new Promise((res, rej) => {
+            const reader = new FileReader();
+            reader.onload = () => res(reader.result);
+            reader.onerror = rej;
+            reader.readAsDataURL(files[i]);
+          });
+          if (i > 0) pdf.addPage();
+          const props = pdf.getImageProperties(dataUrl);
+          const pdfWidth = pdf.internal.pageSize.getWidth() - 20;
+          const pdfHeight = (props.height * pdfWidth) / props.width;
+          pdf.addImage(dataUrl, "JPEG", 10, 10, pdfWidth, pdfHeight);
+        }
+        pdf.save("DownloaderFaster.pdf");
+        pdfStatus.innerText = "✅ تم إنشاء وتحميل ملف PDF بنجاح!";
+      } catch (e) {
+        pdfStatus.style.color = "#f87171";
+        pdfStatus.innerText = "❌ حدث خطأ أثناء التحويل، جرب صورة أخرى.";
+      } finally {
+        convertBtn.disabled = false;
+      }
+    });
+
+    // 2. منطق إعلان AdsGram بمكافأة
+    const adStatus = document.getElementById("adStatus");
+    const BLOCK_ID = "63169"; // استبدله بالرقم الجديد بعد إعادة التقديم
 
     document.getElementById("adBtn").addEventListener("click", () => {
       if (!window.Adsgram) {
-        statusEl.innerText = "❌ تعذر تحميل الإعلان، تحقق من الإنترنت أو أوقف مانع الإعلانات.";
+        adStatus.innerText = "❌ تعذر تحميل الإعلان، تحقق من الإنترنت.";
         return;
       }
-      statusEl.innerText = "⏳ جاري تجهيز الجلسة...";
+      adStatus.innerText = "⏳ جاري تجهيز الإعلان...";
       const AdController = window.Adsgram.init({ blockId: BLOCK_ID });
       AdController.show().then(() => {
-        statusEl.innerText = "✅ تم التفعيل! جاري العودة للبوت...";
+        adStatus.innerText = "✅ تمت المشاهدة! تم تفعيل المكافأة.";
         tg.sendData("ad_watched");
         tg.close();
       }).catch((err) => {
-        statusEl.innerText = "❌ لم تكتمل المشاهدة: " + (err?.description || "حاول مجدداً");
+        adStatus.innerText = "❌ لم تكتمل المشاهدة: " + (err?.description || "حاول مجدداً");
       });
     });
   </script>
