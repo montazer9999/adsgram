@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مشاهدة الإعلان</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #1c1c1e;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      text-align: center;
+    }
+    button {
+      background: #2ea6ff;
+      color: #fff;
+      border: none;
+      padding: 14px 28px;
+      font-size: 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    #status { margin-top: 15px; font-size: 15px; color: #ccc; }
+  </style>
+</head>
+<body>
+  <h2>🎬 شاهد إعلاناً قصيراً</h2>
+  <p>بعد انتهاء الإعلان سيفتح لك التحميل المجاني لمدة 15 دقيقة</p>
+  <button id="adBtn">▶️ تشغيل الإعلان الآن</button>
+  <div id="status"></div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const AdController = window.Adsgram.init({ blockId: "YOUR_BLOCK_ID" });
+
+    document.getElementById("adBtn").addEventListener("click", () => {
+      document.getElementById("status").innerText = "⏳ جاري تحميل الإعلان...";
+      AdController.show().then(() => {
+        document.getElementById("status").innerText = "✅ تم! جاري فتح التحميل...";
+        tg.sendData("ad_watched");
+        tg.close();
+      }).catch(() => {
+        document.getElementById("status").innerText = "❌ لم تكتمل المشاهدة أو لا يوجد إعلان حالياً. حاول مرة أخرى.";
+      });
+    });
+  </script>
+</body>
+</html>
