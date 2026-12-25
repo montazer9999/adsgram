@@ -3,41 +3,74 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>مشاهدة الإعلان</title>
+  <title>Downloader Faster App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <style>
     body {
-      font-family: sans-serif;
-      background: #1c1c1e;
-      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      height: 100vh;
-      margin: 0;
-      text-align: center;
-      padding: 20px;
+      min-height: 100vh;
+      box-sizing: border-box;
     }
-    button {
-      background: #2ea6ff;
-      color: #fff;
-      border: none;
-      padding: 14px 28px;
-      font-size: 18px;
-      border-radius: 12px;
-      cursor: pointer;
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
       margin-top: 20px;
     }
-    #status { margin-top: 15px; font-size: 15px; color: #ffcc00; }
+    h1 { font-size: 22px; margin: 0 0 8px; color: #38bdf8; }
+    p { font-size: 14px; color: #94a3b8; line-height: 1.6; margin: 0 0 20px; }
+    .features {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .feat {
+      background: #0f172a;
+      padding: 12px 8px;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+    button {
+      width: 100%;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      border: none;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    #status { margin-top: 15px; font-size: 14px; color: #facc15; min-height: 20px; }
   </style>
 </head>
 <body>
-  <h2>🎬 شاهد إعلاناً قصيراً</h2>
-  <p>بعد انتهاء الإعلان سيفتح لك البوت لمدة 15 ثانية</p>
-  <button id="adBtn">▶️ تشغيل الإعلان الآن</button>
-  <div id="status"></div>
+  <div class="card">
+    <h1>⚡ Downloader Faster</h1>
+    <p>أدوات سريعة لإدارة الملفات، تحويل الصور إلى PDF، ومعالجة الوسائط مباشرة داخل تليجرام.</p>
+    <div class="features">
+      <div class="feat">📄 تحويل PDF</div>
+      <div class="feat">✂️ قص الفيديو</div>
+      <div class="feat">⚡ معالجة سريعة</div>
+      <div class="feat">🔒 آمن ومجاني</div>
+    </div>
+    <button id="adBtn">▶️ فتح الأدوات الآن</button>
+    <div id="status"></div>
+  </div>
 
   <script>
     const tg = window.Telegram.WebApp;
@@ -45,20 +78,21 @@
     tg.expand();
 
     const statusEl = document.getElementById("status");
+    const BLOCK_ID = "67973";
 
     document.getElementById("adBtn").addEventListener("click", () => {
       if (!window.Adsgram) {
-        statusEl.innerText = "❌ تعذر تحميل AdsGram (تحقق من الإنترنت أو أوقف مانع الإعلانات/DNS).";
+        statusEl.innerText = "❌ تعذر تحميل الإعلان، تحقق من الإنترنت أو أوقف مانع الإعلانات.";
         return;
       }
-      statusEl.innerText = "⏳ جاري تحميل الإعلان...";
-      const AdController = window.Adsgram.init({ blockId: "67923" });
+      statusEl.innerText = "⏳ جاري تجهيز الجلسة...";
+      const AdController = window.Adsgram.init({ blockId: BLOCK_ID });
       AdController.show().then(() => {
-        statusEl.innerText = "✅ تم! جاري فتح البوت...";
+        statusEl.innerText = "✅ تم التفعيل! جاري العودة للبوت...";
         tg.sendData("ad_watched");
         tg.close();
       }).catch((err) => {
-        statusEl.innerText = "❌ لم يكتمل الإعلان أو لا يتوفر إعلان حالياً: " + (err?.description || "");
+        statusEl.innerText = "❌ لم تكتمل المشاهدة: " + (err?.description || "حاول مجدداً");
       });
     });
   </script>
