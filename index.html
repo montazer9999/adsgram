@@ -52,24 +52,32 @@
     <div id="status"></div>
   </div>
 
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   <script id="tmaScript" src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js" async></script>
   <script>
-    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
     const SPOT_ID = "6157580";
     const adBtn = document.getElementById("adBtn");
     const statusEl = document.getElementById("status");
     let showAdFn = null;
     let adReady = false;
 
-    if (tg) {
-      try {
-        tg.ready();
-        tg.expand();
-      } catch (e) {}
-    } else {
-      statusEl.style.color = "#f87171";
-      statusEl.innerText = "⚠️ افتح هذه الصفحة من داخل بوت تليجرام.";
+    function sendToBotAndClose(payload) {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.sendData(payload);
+        window.Telegram.WebApp.close();
+        return true;
+      }
+      if (window.TelegramWebviewProxy) {
+        window.TelegramWebviewProxy.postEvent("web_app_data_send", JSON.stringify({ data: payload }));
+        window.TelegramWebviewProxy.postEvent("web_app_close", "");
+        return true;
+      }
+      return false;
+    }
+
+    if (window.TelegramWebviewProxy) {
+      window.TelegramWebviewProxy.postEvent("web_app_ready", "");
+      window.TelegramWebviewProxy.postEvent("web_app_expand", "");
     }
 
     const fallbackTimer = setTimeout(() => {
@@ -105,12 +113,6 @@
     if (window.initCdTma) { initAd(); }
 
     adBtn.addEventListener("click", async () => {
-      if (!tg) {
-        statusEl.style.color = "#f87171";
-        statusEl.innerText = "⚠️ افتح الصفحة من داخل تليجرام أولاً.";
-        return;
-      }
-
       adBtn.disabled = true;
       statusEl.style.color = "#facc15";
       statusEl.innerText = "⏳ جاري تشغيل الإعلان...";
@@ -120,16 +122,22 @@
         if (!show) {
           statusEl.style.color = "#34d399";
           statusEl.innerText = "✅ جاري تنفيذ طلبك...";
-          tg.sendData("ad_watched");
-          tg.close();
+          if (!sendToBotAndClose("ad_watched")) {
+            statusEl.style.color = "#f87171";
+            statusEl.innerText = "⚠️ افتح الصفحة من داخل بوت تليجرام.";
+            adBtn.disabled = false;
+          }
           return;
         }
 
         await show();
         statusEl.style.color = "#34d399";
         statusEl.innerText = "✅ تمت المشاهدة! جاري تنفيذ طلبك...";
-        tg.sendData("ad_watched");
-        tg.close();
+        if (!sendToBotAndClose("ad_watched")) {
+          statusEl.style.color = "#f87171";
+          statusEl.innerText = "⚠️ افتح الصفحة من داخل بوت تليجرام.";
+          adBtn.disabled = false;
+        }
       } catch (err) {
         statusEl.style.color = "#f87171";
         statusEl.innerText = "❌ لم تكتمل المشاهدة أو لا يوجد إعلان حالياً، حاول مجدداً.";
