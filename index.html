@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Downloader Faster</title>
   <link rel="preconnect" href="https://js.onclckvd.com">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js" async onload="preloadAd()"></script>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -49,43 +47,85 @@
 <body>
   <div class="card">
     <h1>⚡ Downloader Faster</h1>
-    <p>شاهد إعلاناً قصيراً لبدء التحميل فوراً وبأعلى سرعة.</p>
+    <p>شاهد إعلاناً قصيراً لبدء تنفيذ طلبك فوراً وبأعلى سرعة.</p>
     <button class="btn" id="adBtn" disabled>⏳ جاري تجهيز الإعلان...</button>
     <div id="status"></div>
   </div>
 
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script id="tmaScript" src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js" async></script>
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-
+    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
     const SPOT_ID = "6157580";
     const adBtn = document.getElementById("adBtn");
     const statusEl = document.getElementById("status");
     let showAdFn = null;
+    let adReady = false;
 
-    async function preloadAd() {
-      if (!window.initCdTma) return;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+      } catch (e) {}
+    } else {
+      statusEl.style.color = "#f87171";
+      statusEl.innerText = "⚠️ افتح هذه الصفحة من داخل بوت تليجرام.";
+    }
+
+    const fallbackTimer = setTimeout(() => {
+      if (!adReady) {
+        adBtn.disabled = false;
+        adBtn.innerText = "▶️ اضغط للمتابعة";
+        statusEl.style.color = "#facc15";
+        statusEl.innerText = "الإعلان غير متوفر حالياً، اضغط للمتابعة مباشرة.";
+      }
+    }, 6000);
+
+    async function initAd() {
+      if (showAdFn) return showAdFn;
+      if (!window.initCdTma) return null;
       try {
         showAdFn = await window.initCdTma({ id: SPOT_ID });
+        adReady = true;
+        clearTimeout(fallbackTimer);
         adBtn.disabled = false;
         adBtn.innerText = "▶️ اضغط لمشاهدة الإعلان والبدء";
+        return showAdFn;
       } catch (e) {
+        adReady = true;
+        clearTimeout(fallbackTimer);
         adBtn.disabled = false;
         adBtn.innerText = "🔄 إعادة المحاولة";
+        return null;
       }
     }
 
-    adBtn.addEventListener("click", async () => {
-      adBtn.disabled = true;
-      statusEl.innerText = "⏳ جاري تشغيل الإعلان...";
-      try {
-        if (!showAdFn && window.initCdTma) {
-          showAdFn = await window.initCdTma({ id: SPOT_ID });
-        }
-        if (!showAdFn) throw new Error("not_ready");
+    const tmaScript = document.getElementById("tmaScript");
+    tmaScript.addEventListener("load", () => { initAd(); });
+    if (window.initCdTma) { initAd(); }
 
-        await showAdFn();
+    adBtn.addEventListener("click", async () => {
+      if (!tg) {
+        statusEl.style.color = "#f87171";
+        statusEl.innerText = "⚠️ افتح الصفحة من داخل تليجرام أولاً.";
+        return;
+      }
+
+      adBtn.disabled = true;
+      statusEl.style.color = "#facc15";
+      statusEl.innerText = "⏳ جاري تشغيل الإعلان...";
+
+      try {
+        const show = await initAd();
+        if (!show) {
+          statusEl.style.color = "#34d399";
+          statusEl.innerText = "✅ جاري تنفيذ طلبك...";
+          tg.sendData("ad_watched");
+          tg.close();
+          return;
+        }
+
+        await show();
         statusEl.style.color = "#34d399";
         statusEl.innerText = "✅ تمت المشاهدة! جاري تنفيذ طلبك...";
         tg.sendData("ad_watched");
