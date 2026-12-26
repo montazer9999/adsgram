@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Downloader Faster Tools</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <script src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     body {
@@ -54,7 +54,7 @@
       color: #fff;
     }
     .btn-free { background: #10b981; }
-    .btn-free:disabled { background: #475569; cursor: not-allowed; }
+    .btn-free:disabled, .btn-ad:disabled { background: #475569; cursor: not-allowed; }
     .btn-ad { background: linear-gradient(135deg, #0284c7, #2563eb); }
     #pdfStatus, #adStatus {
       margin-top: 10px;
@@ -78,7 +78,7 @@
     <div id="pdfStatus"></div>
   </div>
 
-  <!-- قسم الإعلان بمكافأة (واضح ومستقل) -->
+  <!-- قسم إعلان OnClickA بمكافأة -->
   <div class="card">
     <h2>🎁 مكافأة التحميل السريع</h2>
     <p>شاهد إعلاناً قصيراً للحصول على جلسة تحميل سريع بدون حدود داخل البوت.</p>
@@ -91,7 +91,7 @@
     tg.ready();
     tg.expand();
 
-    // 1. منطق تحويل الصور إلى PDF فعلياً
+    // 1. منطق تحويل الصور إلى PDF
     const imgInput = document.getElementById("imgInput");
     const convertBtn = document.getElementById("convertBtn");
     const pdfStatus = document.getElementById("pdfStatus");
@@ -133,24 +133,44 @@
       }
     });
 
-    // 2. منطق إعلان AdsGram بمكافأة
+    // 2. منطق إعلان OnClickA بمكافأة
+    const SPOT_ID = "6157580";
+    const adBtn = document.getElementById("adBtn");
     const adStatus = document.getElementById("adStatus");
-    const BLOCK_ID = "68019"; // استبدله بالرقم الجديد بعد إعادة التقديم
+    let showAdFn = null;
 
-    document.getElementById("adBtn").addEventListener("click", () => {
-      if (!window.Adsgram) {
-        adStatus.innerText = "❌ تعذر تحميل الإعلان، تحقق من الإنترنت.";
-        return;
-      }
+    if (window.initCdTma) {
+      window.initCdTma({ id: SPOT_ID })
+        .then((show) => {
+          showAdFn = show;
+        })
+        .catch((err) => {
+          console.error("OnClickA init error:", err);
+        });
+    }
+
+    adBtn.addEventListener("click", async () => {
       adStatus.innerText = "⏳ جاري تجهيز الإعلان...";
-      const AdController = window.Adsgram.init({ blockId: BLOCK_ID });
-      AdController.show().then(() => {
+      adBtn.disabled = true;
+
+      try {
+        if (!showAdFn && window.initCdTma) {
+          showAdFn = await window.initCdTma({ id: SPOT_ID });
+        }
+        if (!showAdFn) {
+          adStatus.innerText = "❌ تعذر تحميل الإعلان حالياً، أعد المحاولة.";
+          adBtn.disabled = false;
+          return;
+        }
+
+        await showAdFn();
         adStatus.innerText = "✅ تمت المشاهدة! تم تفعيل المكافأة.";
         tg.sendData("ad_watched");
         tg.close();
-      }).catch((err) => {
-        adStatus.innerText = "❌ لم تكتمل المشاهدة: " + (err?.description || "حاول مجدداً");
-      });
+      } catch (err) {
+        adStatus.innerText = "❌ لم تكتمل المشاهدة أو لا يوجد إعلان متاح الآن، حاول مجدداً.";
+        adBtn.disabled = false;
+      }
     });
   </script>
 </body>
