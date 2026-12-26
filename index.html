@@ -3,87 +3,55 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Downloader Faster Tools</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <title>Downloader Faster</title>
+  <link rel="preconnect" href="https://js.onclckvd.com">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js" async onload="preloadAd()"></script>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
       background: #0f172a;
       color: #f8fafc;
       margin: 0;
-      padding: 16px;
+      padding: 20px;
       display: flex;
-      flex-direction: column;
+      justify-content: center;
       align-items: center;
       min-height: 100vh;
       box-sizing: border-box;
     }
     .card {
       background: #1e293b;
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 18px;
+      padding: 24px 20px;
       width: 100%;
-      max-width: 400px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-      margin-bottom: 16px;
-      box-sizing: border-box;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
     }
-    h1 { font-size: 20px; margin: 0 0 6px; color: #38bdf8; text-align: center; }
-    h2 { font-size: 16px; margin: 0 0 10px; color: #e2e8f0; }
-    p { font-size: 13px; color: #94a3b8; line-height: 1.5; margin: 0 0 14px; }
-    input[type="file"] {
-      width: 100%;
-      background: #0f172a;
-      color: #cbd5e1;
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px dashed #475569;
-      margin-bottom: 12px;
-      box-sizing: border-box;
-    }
+    h1 { font-size: 20px; margin: 0 0 8px; color: #38bdf8; }
+    p { font-size: 14px; color: #94a3b8; line-height: 1.6; margin: 0 0 20px; }
     .btn {
       width: 100%;
       border: none;
-      padding: 13px;
-      font-size: 15px;
+      padding: 15px;
+      font-size: 16px;
       font-weight: bold;
       border-radius: 12px;
       cursor: pointer;
       color: #fff;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
     }
-    .btn-free { background: #10b981; }
-    .btn-free:disabled, .btn-ad:disabled { background: #475569; cursor: not-allowed; }
-    .btn-ad { background: linear-gradient(135deg, #0284c7, #2563eb); }
-    #pdfStatus, #adStatus {
-      margin-top: 10px;
-      font-size: 13px;
-      text-align: center;
-      min-height: 18px;
-    }
-    #pdfStatus { color: #34d399; }
-    #adStatus { color: #facc15; }
+    .btn:disabled { background: #475569; cursor: not-allowed; }
+    #status { margin-top: 12px; font-size: 13px; color: #facc15; min-height: 20px; }
   </style>
 </head>
 <body>
-
-  <!-- أداة مجانية حقيقية تعمل بدون إعلان -->
   <div class="card">
     <h1>⚡ Downloader Faster</h1>
-    <h2>📄 محوّل الصور إلى PDF (مجاني)</h2>
-    <p>اختر صورة أو أكثر من جهازك لتحويلها فوراً إلى ملف PDF بدون إعلانات.</p>
-    <input type="file" id="imgInput" accept="image/*" multiple>
-    <button class="btn btn-free" id="convertBtn">تحويل وحفظ PDF</button>
-    <div id="pdfStatus"></div>
-  </div>
-
-  <!-- قسم إعلان OnClickA بمكافأة -->
-  <div class="card">
-    <h2>🎁 مكافأة التحميل السريع</h2>
-    <p>شاهد إعلاناً قصيراً للحصول على جلسة تحميل سريع بدون حدود داخل البوت.</p>
-    <button class="btn btn-ad" id="adBtn">▶️ مشاهدة إعلان للحصول على المكافأة</button>
-    <div id="adStatus"></div>
+    <p>شاهد إعلاناً قصيراً لبدء التحميل فوراً وبأعلى سرعة.</p>
+    <button class="btn" id="adBtn" disabled>⏳ جاري تجهيز الإعلان...</button>
+    <div id="status"></div>
   </div>
 
   <script>
@@ -91,85 +59,42 @@
     tg.ready();
     tg.expand();
 
-    // 1. منطق تحويل الصور إلى PDF
-    const imgInput = document.getElementById("imgInput");
-    const convertBtn = document.getElementById("convertBtn");
-    const pdfStatus = document.getElementById("pdfStatus");
-
-    convertBtn.addEventListener("click", async () => {
-      const files = imgInput.files;
-      if (!files || files.length === 0) {
-        pdfStatus.style.color = "#f87171";
-        pdfStatus.innerText = "⚠️ اختر صورة واحدة على الأقل أولاً.";
-        return;
-      }
-      pdfStatus.style.color = "#34d399";
-      pdfStatus.innerText = "⏳ جاري إنشاء ملف PDF...";
-      convertBtn.disabled = true;
-
-      try {
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF();
-        for (let i = 0; i < files.length; i++) {
-          const dataUrl = await new Promise((res, rej) => {
-            const reader = new FileReader();
-            reader.onload = () => res(reader.result);
-            reader.onerror = rej;
-            reader.readAsDataURL(files[i]);
-          });
-          if (i > 0) pdf.addPage();
-          const props = pdf.getImageProperties(dataUrl);
-          const pdfWidth = pdf.internal.pageSize.getWidth() - 20;
-          const pdfHeight = (props.height * pdfWidth) / props.width;
-          pdf.addImage(dataUrl, "JPEG", 10, 10, pdfWidth, pdfHeight);
-        }
-        pdf.save("DownloaderFaster.pdf");
-        pdfStatus.innerText = "✅ تم إنشاء وتحميل ملف PDF بنجاح!";
-      } catch (e) {
-        pdfStatus.style.color = "#f87171";
-        pdfStatus.innerText = "❌ حدث خطأ أثناء التحويل، جرب صورة أخرى.";
-      } finally {
-        convertBtn.disabled = false;
-      }
-    });
-
-    // 2. منطق إعلان OnClickA بمكافأة
     const SPOT_ID = "6157580";
     const adBtn = document.getElementById("adBtn");
-    const adStatus = document.getElementById("adStatus");
+    const statusEl = document.getElementById("status");
     let showAdFn = null;
 
-    if (window.initCdTma) {
-      window.initCdTma({ id: SPOT_ID })
-        .then((show) => {
-          showAdFn = show;
-        })
-        .catch((err) => {
-          console.error("OnClickA init error:", err);
-        });
+    async function preloadAd() {
+      if (!window.initCdTma) return;
+      try {
+        showAdFn = await window.initCdTma({ id: SPOT_ID });
+        adBtn.disabled = false;
+        adBtn.innerText = "▶️ اضغط لمشاهدة الإعلان والبدء";
+      } catch (e) {
+        adBtn.disabled = false;
+        adBtn.innerText = "🔄 إعادة المحاولة";
+      }
     }
 
     adBtn.addEventListener("click", async () => {
-      adStatus.innerText = "⏳ جاري تجهيز الإعلان...";
       adBtn.disabled = true;
-
+      statusEl.innerText = "⏳ جاري تشغيل الإعلان...";
       try {
         if (!showAdFn && window.initCdTma) {
           showAdFn = await window.initCdTma({ id: SPOT_ID });
         }
-        if (!showAdFn) {
-          adStatus.innerText = "❌ تعذر تحميل الإعلان حالياً، أعد المحاولة.";
-          adBtn.disabled = false;
-          return;
-        }
+        if (!showAdFn) throw new Error("not_ready");
 
         await showAdFn();
-        adStatus.innerText = "✅ تمت المشاهدة! تم تفعيل المكافأة.";
+        statusEl.style.color = "#34d399";
+        statusEl.innerText = "✅ تمت المشاهدة! جاري تنفيذ طلبك...";
         tg.sendData("ad_watched");
         tg.close();
       } catch (err) {
-        adStatus.innerText = "❌ لم تكتمل المشاهدة أو لا يوجد إعلان متاح الآن، حاول مجدداً.";
+        statusEl.style.color = "#f87171";
+        statusEl.innerText = "❌ لم تكتمل المشاهدة أو لا يوجد إعلان حالياً، حاول مجدداً.";
         adBtn.disabled = false;
+        adBtn.innerText = "▶️ حاول مرة أخرى";
       }
     });
   </script>
